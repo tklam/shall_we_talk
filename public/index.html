@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shall We Talk</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light dark; --live: #c62828; --idle: #1f6f5c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; font: 18px/1.5 system-ui, sans-serif; }
+  main { width: min(100%, 26rem); padding: 1.5rem; text-align: center; }
+  [hidden] { display: none !important; }
+  main.joined { width: min(100%, 90rem); }
+  form { display: grid; gap: .75rem; }
+  input, form button { font: inherit; padding: .75rem; border-radius: .5rem; border: 1px solid #888; }
+  form button { background: var(--idle); color: #fff; border: 0; cursor: pointer; }
+  #talk {
+    width: 13rem; height: 13rem; margin: 1.5rem 0; border: 0; border-radius: 50%;
+    background: var(--idle); color: #fff; font: 600 1.3rem system-ui, sans-serif; cursor: pointer;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  }
+  #talk.starting { background: #8a5a00; }
+  #talk.live { background: var(--live); box-shadow: 0 0 0 .75rem color-mix(in srgb, var(--live) 30%, transparent); }
+  #talk:disabled { background: #777; cursor: default; }
+  #tools { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: center; margin-bottom: .75rem; font-size: 1rem; }
+  #tools fieldset { display: flex; gap: .25rem; border: 0; margin: 0; padding: 0; }
+  #tools label { position: relative; cursor: pointer; }
+  #tools input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+  #tools span, #tools button { display: block; padding: .35rem .7rem; border: 1px solid #888; border-radius: .5rem; background: none; color: inherit; font: inherit; }
+  #tools button { cursor: pointer; }
+  #tools input:checked + span { background: var(--idle); color: #fff; }
+  #tools .swatch span { width: 2rem; height: 2rem; padding: 0; border-radius: 50%; background: var(--c); }
+  #tools .swatch input:checked + span { background: var(--c); box-shadow: 0 0 0 2px Canvas, 0 0 0 5px #4c9ffe; }
+  #tools input:focus-visible + span { outline: 3px solid #4c9ffe; outline-offset: 3px; }
+  #pages { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: center; margin-top: .75rem; font-size: 1rem; }
+  #invite, #pages button { padding: .35rem .7rem; border: 1px solid #888; border-radius: .5rem; background: none; color: inherit; font: inherit; cursor: pointer; }
+  #pages button:disabled { opacity: .4; cursor: default; }
+  #invite { margin: .5rem 0 1.25rem; }
+  #boardArea { position: relative; text-align: left; }
+  #board { display: block; width: 100%; aspect-ratio: 8 / 5; background: #fff; outline: 1px solid #888; touch-action: none; cursor: crosshair; }
+  #editor { position: absolute; margin: 0; padding: 0; border: 0; outline: 2px dashed #4c9ffe; background: #fffc; field-sizing: content; min-width: 4em; min-height: 1.25em; resize: none; overflow: hidden; white-space: pre; }
+  #boardStatus { min-height: 1.5em; margin: .25rem 0 0; font-size: 1rem; }
+  @media (min-width: 60rem) {
+    #room { display: grid; grid-template-columns: 15rem 1fr; gap: 2rem; align-items: center; }
+  }
+  button:focus-visible, input:focus-visible { outline: 3px solid #4c9ffe; outline-offset: 3px; }
+  #speakers { min-height: 3em; overflow-wrap: anywhere; }
+  #message { color: light-dark(#a11, #ff9a9a); min-height: 1.5em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Shall We Talk</h1>
+  <form id="join">
+    <label for="name">Your name</label>
+    <input id="name" maxlength="40" required autocomplete="nickname">
+    <button id="joinButton">Join room</button>
+  </form>
+  <section id="room" hidden>
+    <div>
+      <div id="count"></div>
+      <button id="talk" type="button" title="Or press the Space bar" aria-pressed="false">Press to talk</button>
+      <div id="speakers" aria-live="polite"></div>
+      <button id="invite" type="button">Copy invite link</button>
+    </div>
+    <div>
+      <div id="tools">
+        <fieldset aria-label="Tool">
+          <label><input type="radio" name="tool" value="pen" checked><span>Pen</span></label>
+          <label><input type="radio" name="tool" value="text"><span>Text</span></label>
+          <label><input type="radio" name="tool" value="eraser"><span>Eraser</span></label>
+        </fieldset>
+        <fieldset aria-label="Colour">
+          <label class="swatch" style="--c:#1a1a1a"><input type="radio" name="color" value="#1a1a1a" aria-label="Black" checked><span></span></label>
+          <label class="swatch" style="--c:#d32f2f"><input type="radio" name="color" value="#d32f2f" aria-label="Red"><span></span></label>
+          <label class="swatch" style="--c:#1976d2"><input type="radio" name="color" value="#1976d2" aria-label="Blue"><span></span></label>
+          <label class="swatch" style="--c:#2e7d32"><input type="radio" name="color" value="#2e7d32" aria-label="Green"><span></span></label>
+          <label class="swatch" style="--c:#f57c00"><input type="radio" name="color" value="#f57c00" aria-label="Orange"><span></span></label>
+        </fieldset>
+        <fieldset aria-label="Size">
+          <label><input type="radio" name="size" value="4" checked><span>S</span></label>
+          <label><input type="radio" name="size" value="10"><span>M</span></label>
+          <label><input type="radio" name="size" value="22"><span>L</span></label>
+        </fieldset>
+        <button id="undo" type="button">Undo</button>
+        <button id="clear" type="button">Clear</button>
+      </div>
+      <div id="boardArea">
+        <canvas id="board" role="img" aria-label="Shared drawing board"></canvas>
+        <textarea id="editor" maxlength="500" rows="1" aria-label="Text on the board" hidden></textarea>
+      </div>
+      <div id="pages">
+        <button id="prevPage" type="button" aria-label="Previous page">◀</button>
+        <span id="pageLabel" aria-live="polite"></span>
+        <button id="nextPage" type="button" aria-label="Next page">▶</button>
+        <button id="addPage" type="button">Add page</button>
+      </div>
+      <p id="boardStatus" role="status"></p>
+    </div>
+  </section>
+  <p id="message" role="alert"></p>
+</main>
+<script src="/livekit-client.js"></script>
+<script src="/secret.js"></script>
+<script src="/app.js"></script>
+<script src="/board.js"></script>
+</body>
+</html>

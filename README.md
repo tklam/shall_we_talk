@@ -7,13 +7,20 @@ Audio goes through a [LiveKit](https://livekit.io) media server, which forwards 
 
 ## Run locally
 
-    cp .env.example .env     # then set LIVEKIT_API_SECRET (openssl rand -hex 32)
+    cp .env.example .env     # then set PAGE_PASSWORD, and LIVEKIT_API_SECRET (openssl rand -hex 32)
     npm install
     npm run media            # starts LiveKit in Docker (Linux host networking)
     npm start                # http://localhost:3000
 
 Open the page in two tabs or browsers and use headphones to avoid feedback.
 Stop LiveKit with `docker compose down`.
+
+## Password
+
+The page needs the password in `PAGE_PASSWORD` (`.env`, at least 12 characters). It is shared by everyone.
+People stay logged in for 7 days. Changing it and restarting logs everyone out, but does not end calls in progress.
+After 10 wrong attempts an address is blocked for 15 minutes.
+The password controls who can use the site. Who can join a room is still decided by its invite link.
 
 ## Private rooms
 
@@ -42,6 +49,5 @@ Browsers only allow the microphone on `localhost` or `https://`, so you need:
 - Firewall: open 443/tcp, 7881/tcp and 7882/udp. Keep 3000 and 7880 closed to the public.
 - TURN over TLS (see the LiveKit docs) if users are on strict corporate networks.
 
-Rooms are private, but anyone who can open the page can create one and use your bandwidth.
-Add a login to `/api/token` if that matters.
+Run the reverse proxy on the same machine, so the limit on wrong passwords sees real client addresses.
 # shall_we_talk

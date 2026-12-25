@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shall We Talk</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; font: 18px/1.5 system-ui, sans-serif; }
+  main { width: min(100%, 26rem); padding: 1.5rem; text-align: center; }
+  form { display: grid; gap: .75rem; }
+  input, button { font: inherit; padding: .75rem; border-radius: .5rem; border: 1px solid #888; }
+  button { background: #1f6f5c; color: #fff; border: 0; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #4c9ffe; outline-offset: 3px; }
+  #message { color: light-dark(#a11, #ff9a9a); min-height: 1.5em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Shall We Talk</h1>
+  <form id="login">
+    <label for="password">Password</label>
+    <input id="password" type="password" required autofocus autocomplete="current-password">
+    <button id="enter">Enter</button>
+  </form>
+  <p id="message" role="alert"></p>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  $('login').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('enter').disabled = true;
+    $('message').textContent = '';
+    try {
+      const res = await fetch('/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: $('password').value }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error);
+      location.reload(); // keeps the invite's secret, which is after the #
+    } catch (err) {
+      $('message').textContent = err.message;
+      $('enter').disabled = false;
+      $('password').select();
+    }
+  });
+</script>
+</body>
+</html>
