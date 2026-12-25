@@ -9,11 +9,47 @@ Audio goes through a [LiveKit](https://livekit.io) media server, which forwards 
 
     cp .env.example .env     # then set PAGE_PASSWORD, and LIVEKIT_API_SECRET (openssl rand -hex 32)
     npm install
-    npm run media            # starts LiveKit in Docker (Linux host networking)
+    npm run media            # starts LiveKit in Docker, see below
     npm start                # http://localhost:3000
 
 Open the page in two tabs or browsers and use headphones to avoid feedback.
-Stop LiveKit with `docker compose down`.
+
+## Set up LiveKit in Docker
+
+LiveKit is the media server that forwards voice and board data. It must be running before anyone can join a room.
+
+1. Install [Docker Engine](https://docs.docker.com/engine/install/) with the Compose plugin. Check with `docker compose version`.
+2. Create `.env` as shown above. Docker Compose reads `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` from it,
+   so LiveKit and the web app always share the same key.
+3. Start it. The first run downloads the image:
+
+       docker compose up -d      # same as: npm run media
+
+4. Check that it works:
+
+       curl http://localhost:7880      # prints OK
+       docker compose logs livekit     # look here if it does not
+
+LiveKit uses these ports, which must be free on the machine:
+
+| Port | Used for |
+|---|---|
+| 7880/tcp | Joining rooms (WebSocket) |
+| 7882/udp | Voice and board data |
+| 7881/tcp | Fallback when a network blocks UDP |
+
+Everyday commands:
+
+    docker compose ps                        # is it running?
+    docker compose logs -f livekit           # follow the log
+    docker compose up -d --force-recreate    # apply changes to .env or livekit.yaml (ends calls in progress)
+    docker compose down                      # stop and remove it
+
+- It restarts by itself after a crash, and after a reboot if Docker starts at boot (`sudo systemctl enable docker`).
+- After changing the LiveKit key or secret, restart the web app as well.
+- To upgrade, change the version in `docker-compose.yml` and run `docker compose up -d`.
+- The setup uses Docker's host networking, which works directly on Linux. Docker Desktop on Mac and Windows
+  needs host networking turned on in its settings; that is untested here.
 
 ## Password
 
